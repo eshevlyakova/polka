@@ -23,11 +23,7 @@ export function AiRecipesPanel({ app }: { app: AppController }) {
   const [preferences, setPreferences] = useState("");
   const [inputMode, setInputMode] = useState<"text" | "voice">("text");
   const [voiceBusy, setVoiceBusy] = useState(false);
-  const [minutes, setMinutes] = useState(
-    app.state.settings.maxMinutes === 2880
-      ? ""
-      : String(app.state.settings.maxMinutes),
-  );
+  const [minutes, setMinutes] = useState("30");
   const [busy, setBusy] = useState(false);
   const { error, setError } = useTimedError();
   const [showGenerated, setShowGenerated] = useState(false);
@@ -59,14 +55,14 @@ export function AiRecipesPanel({ app }: { app: AppController }) {
         recipe.ingredients.some((item) => item.foodId === app.recipeFoodId)),
   );
   const generatedCards = useRecipePresence(
-    generated.filter((r) => !app.isRecipeRated(r.id)),
-    app.isRecipeRated,
+    generated.filter((r) => !app.isDislikedRecipe(r.id)),
+    app.isDislikedRecipe,
   );
   const previewCards = useRecipePresence(
     app.library.page?.items
-      .filter((r) => !app.isRecipeRated(r.id))
+      .filter((r) => !app.isDislikedRecipe(r.id))
       .slice(0, 3) ?? [],
-    app.isRecipeRated,
+    app.isDislikedRecipe,
   );
   return (
     <section className="ai-recipes" aria-label="Подбор рецептов">
@@ -272,7 +268,6 @@ export function AiRecipesPanel({ app }: { app: AppController }) {
           <span className="time-manual-input">
             <input
               aria-label="Время на готовку, мин"
-              placeholder="Любое"
               type="number"
               inputMode="numeric"
               min="5"
@@ -343,6 +338,7 @@ export function AiRecipesPanel({ app }: { app: AppController }) {
               key={r.id}
               recipe={r}
               leaving={leaving}
+              rated={app.isLikedRecipe(r.id)}
               onOpen={app.openLibraryRecipe}
               disabled={app.saving}
               onRate={(rating) => app.rateLibraryRecipe(r, rating)}

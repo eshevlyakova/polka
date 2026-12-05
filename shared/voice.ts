@@ -4,8 +4,19 @@ import { foodMeasures } from "./foodMeasures";
 
 export const VOICE_BODY_LIMIT = 4_100_000;
 export const VOICE_AUDIO_MAX_BYTES = 3_000_000;
-export type VoiceTurn = { role: "user" | "assistant"; content: string };
-export type VoiceResult = { items: ReceiptItem[]; question: string };
+export type VoiceTurn = {
+  role: "user" | "assistant";
+  content: string;
+  clarification?: string;
+};
+export type VoiceResult = {
+  offTopic?: boolean;
+  finished?: boolean;
+  items: ReceiptItem[];
+  question: string;
+  reply?: string;
+  clarification?: string;
+};
 
 /** Kitchen estimates used consistently for clarification and review. */
 export function voiceVolume(item: ReceiptLine) {
@@ -32,10 +43,13 @@ export function quantityQuestion(items: ReceiptLine[]): string {
     const pieces = foodMeasures({ id: "", name: item.name }).some(
       (m) => m.id === "piece",
     );
-    if (item.quantity === null || item.unit === null)
+    if (item.quantity === null || item.unit === null) {
+      if (foodMeasures({ id: "", name: item.name }).some((m) => m.id === "ml"))
+        return `${name}: сколько у тебя по объёму?`;
       return pieces
         ? `${name}: сколько штук у тебя есть?`
         : `${name}: сколько у тебя по весу?`;
+    }
     if (receiptGrams(item) !== null || voiceVolume(item)) continue;
     if (item.unit === "pcs" && item.packageSize === null && pieces) continue;
     if (item.unit === "pcs")
@@ -70,7 +84,17 @@ export function voiceTurns(value: unknown): VoiceTurn[] {
         "Не удалось прочитать сообщение. Сократи его и попробуй ещё раз.",
       );
     length += turn.content.length;
-    return { role: turn.role, content: turn.content.trim() };
+    const clarification =
+      turn.role === "assistant" &&
+      typeof turn.clarification === "string" &&
+      turn.clarification.length <= 400
+        ? turn.clarification
+        : undefined;
+    return {
+      role: turn.role,
+      content: turn.content.trim(),
+      ...(clarification ? { clarification } : {}),
+    };
   });
   if (length > 12000 || parsed.at(-1)?.role !== "user")
     throw new AiError(

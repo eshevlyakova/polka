@@ -6,7 +6,7 @@ import { Select } from "../Select";
 import { FoodArt } from "../FoodArt";
 import { CustomFoodForm } from "./CustomFoodForm";
 import { Modal } from "../ui";
-import { foodMeasures } from "../../domain/measures";
+import { defaultMeasure, foodMeasures } from "../../domain/measures";
 import { catalogFood, type CatalogMatch } from "../../api/catalogProducts";
 import type { Food } from "../../domain/model";
 import type { AppController } from "../../hooks/useAppController";
@@ -28,7 +28,7 @@ function PantryForm({ app }: { app: AppController }) {
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
   const [quantity, setQuantity] = useState("");
-  const [unit, setUnit] = useState(food?.id === "egg" ? "piece" : "g");
+  const [unit, setUnit] = useState(defaultMeasure(food, 100).id);
   const measures = foodMeasures(food),
     measure = measures.find((m) => m.id === unit) ?? measures[0];
   const terms = normalize(query.trim()).split(/\s+/).filter(Boolean);
@@ -41,7 +41,7 @@ function PantryForm({ app }: { app: AppController }) {
     setPicked(candidate);
     setConfirmed(false);
     setError("");
-    setUnit(next.id === "egg" ? "piece" : "g");
+    setUnit(defaultMeasure(next, 100).id);
   }
   return (
     <Modal

@@ -6,7 +6,6 @@ import { importReceipt, type ReceiptDraft } from "../domain/receipt";
 import { useQuestionSpeaker } from "./useQuestionSpeaker";
 import { voiceDrafts, mergeVoiceDrafts } from "../domain/voice";
 import {
-  voiceFinished,
   type VoiceResult,
   type VoiceTurn,
 } from "../../../../shared/voice";
@@ -74,6 +73,13 @@ export function useVoicePantryFlow(app: AppController) {
     });
     const response = await fetchVoiceProducts(next, controller.signal, edits);
     if (controller.signal.aborted || disposed.current) return;
+    if (response.offTopic) {
+      setTurns(next.slice(0, -1));
+      setRetryTurns(null);
+      if (voiceActive && !finished && !finishRequested.current && response.reply)
+        await speaker.speak(response.reply, controller.signal);
+      return;
+    }
     setResult(response);
     const merged = mergeVoiceDrafts(
       voiceDrafts(response.items, app.catalog),
@@ -84,24 +90,28 @@ export function useVoicePantryFlow(app: AppController) {
     liveRows.current = merged.rows;
     setRows(merged.rows);
     setRetryTurns(null);
-    if (response.question)
-      setTurns([...next, { role: "assistant", content: response.question }]);
+    const reply = response.question || response.reply;
+    if (reply)
+      setTurns([
+        ...next,
+        {
+          role: "assistant",
+          content: reply,
+          clarification: response.clarification,
+        },
+      ]);
     else setTurns(next);
-    const reply =
-      response.question ||
-      (merged.rows.length ? "Что ещё добавим?" : "Какие продукты у тебя есть?");
-    if (voiceActive && !finished && !finishRequested.current) {
+    if (reply && voiceActive && !finished && !finishRequested.current) {
       setBusy("Полка уточняет…");
       try {
         await speaker.speak(reply, controller.signal);
       } catch (err) {
         if (!controller.signal.aborted && !disposed.current) {
-          setVoiceActive(false);
           setError((err as Error).message);
         }
       }
     }
-    if (finished || finishRequested.current) {
+    if (response.finished || finished || finishRequested.current) {
       setVoiceActive(false);
       finishRequested.current = true;
     }
@@ -123,15 +133,7 @@ export function useVoicePantryFlow(app: AppController) {
       const transcript = await transcribeAudio(blob, controller.signal);
       if (controller.signal.aborted || disposed.current) return;
       setRetryAudio(null);
-      if (!transcript.trim())
-        throw new Error(
-          "Не расслышали продукты. Попробуй говорить ближе к микрофону.",
-        );
-      if (voiceFinished(transcript)) {
-        setVoiceActive(false);
-        finishRequested.current = true;
-        return;
-      }
+      if (!transcript.trim()) return;
       const next: VoiceTurn[] = [
         ...turns,
         { role: "user", content: transcript },
@@ -158,6 +160,7 @@ export function useVoicePantryFlow(app: AppController) {
       setError(message);
     },
     voiceActive,
+    2500,
   );
   useEffect(() => {
     if (

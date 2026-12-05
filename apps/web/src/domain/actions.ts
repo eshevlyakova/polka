@@ -105,8 +105,8 @@ export function eat(
     meal,
     nutrients: scale(batch.nutrients, fraction),
     amountLabel: batchWeight(batch)
-      ? `${batch.cookedWeightGrams ? "" : "≈ "}${formatAmount(batchWeight(batch)! * fraction)} г · ${formatAmount(fraction * 100)}% блюда`
-      : `${formatAmount(fraction * batch.servings)} порц. · ${formatAmount(fraction * 100)}% блюда`,
+      ? `${batch.cookedWeightGrams ? "" : "≈ "}${formatAmount(batchWeight(batch)! * fraction)} г`
+      : `${formatAmount(fraction * batch.servings)} порц.`,
     approximate:
       !batch.cookedWeightGrams && Boolean(batch.estimatedWeightGrams),
     batchId,

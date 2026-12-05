@@ -5,11 +5,13 @@ export function defaultMeasure(food: Food | undefined, grams: number) {
   const measures = foodMeasures(food);
   const piece = measures.find((m) => m.id === "piece");
   if (piece) return piece;
-  if (measures.some((m) => m.id === "ml" && m.approximate))
+  if (measures.some((m) => m.id === "tbsp") && measures.some((m) => m.id === "ml"))
     return (
       measures.find((m) => m.id === (grams < 14 ? "tsp" : "tbsp")) ??
       measures[0]
     );
+  const household = measures.find((m) => ["ml", "cup"].includes(m.id));
+  if (household) return household;
   return measures[0];
 }
 export function kitchenAmount(grams: number, measure: Measure) {

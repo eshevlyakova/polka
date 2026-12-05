@@ -62,7 +62,7 @@ export function rateRecipe(
     ],
   };
 }
-/** A vote dismisses the exact card from suggestions; similar food is only downranked. */
-export function hasRecipeRating(state: AppState, id: string) {
-  return state.recipeFeedback?.some((f) => f.recipeId === id) ?? false;
+/** A dislike dismisses the exact card from suggestions; similar food is only downranked. */
+export function isDislikedRecipe(state: AppState, id: string) {
+  return state.recipeFeedback?.some((f) => f.recipeId === id && f.rating === "dislike") ?? false;
 }

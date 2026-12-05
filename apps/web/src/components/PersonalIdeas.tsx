@@ -40,12 +40,12 @@ export function PersonalIdeas({ app }: { app: AppController }) {
     app.catalog,
   ).filter(
     (r) =>
-      !app.isRecipeRated(r.id) &&
+      !app.isDislikedRecipe(r.id) &&
       (!app.recipeFoodId ||
         r.ingredients.some((i) => i.foodId === app.recipeFoodId)),
   );
-  const visibleFallback = useRecipePresence(fallback, app.isRecipeRated);
-  const visibleIdeas = useRecipePresence(ideas, app.isRecipeRated);
+  const visibleFallback = useRecipePresence(fallback, app.isDislikedRecipe);
+  const visibleIdeas = useRecipePresence(ideas, app.isDislikedRecipe);
   if (!hasProducts) return null;
   const hasIdeas = ideas.length > 0 || (!catalog.length && fallback.length > 0);
   return (
@@ -59,6 +59,7 @@ export function PersonalIdeas({ app }: { app: AppController }) {
             key={recipe.id}
             recipe={recipe}
             leaving={leaving}
+            rated={app.isLikedRecipe(recipe.id)}
             onOpen={app.openLibraryRecipe}
             disabled={app.saving}
             onRate={(rating) => app.rateLibraryRecipe(recipe, rating)}

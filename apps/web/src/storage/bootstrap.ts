@@ -92,19 +92,28 @@ export function bootstrapPrototype(
     repo.save(current);
     storage.setItem(`${key}:profile-demo-v1`, "1");
   }
-  if (onlyDemo && !storage.getItem(`${key}:demo-weights-v1`)) {
+  if (onlyDemo && !storage.getItem(`${key}:demo-weights-v2`)) {
     const fixtures = createDemoState(now);
-    current = {
-      ...current,
-      batches: current.batches.map((b) => ({
-        ...b,
-        estimatedWeightGrams:
-          b.estimatedWeightGrams ??
-          fixtures.batches.find((f) => f.id === b.id)?.estimatedWeightGrams,
-      })),
-    };
-    repo.save(current);
-    storage.setItem(`${key}:demo-weights-v1`, "1");
+    let updated = false;
+    const batches = current.batches.map((batch) => {
+      if (batch.estimatedWeightGrams || batch.cookedWeightGrams) return batch;
+      const fixture = fixtures.batches.find(
+        (candidate) =>
+          candidate.id === batch.id ||
+          candidate.recipeName === batch.recipeName,
+      );
+      if (!fixture?.estimatedWeightGrams) return batch;
+      updated = true;
+      return {
+        ...batch,
+        estimatedWeightGrams: fixture.estimatedWeightGrams,
+      };
+    });
+    if (updated) {
+      current = { ...current, batches };
+      repo.save(current);
+    }
+    storage.setItem(`${key}:demo-weights-v2`, "1");
   }
   const latest = current.diary
     .map((e) => e.date)

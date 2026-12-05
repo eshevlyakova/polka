@@ -1,14 +1,14 @@
 import { useCatalogLookup } from "../../hooks/useCatalogLookup";
 import { catalogFood, type CatalogMatch } from "../../api/catalogProducts";
 import { CatalogConfirmation } from "../CatalogConfirmation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Archive, ChefHat, Utensils, ArrowRight } from "lucide-react";
 import { FoodPicker } from "../FoodPicker";
 import { Select } from "../Select";
 import { Empty, Macros, Modal } from "../ui";
 import { scale } from "../../domain/nutrition";
 import { batchWeight } from "../../domain/cooking";
-import { foodMeasures } from "../../domain/measures";
+import { defaultMeasure, foodMeasures } from "../../domain/measures";
 import { recordIntake, type IntakeSource } from "../../domain/intake";
 import { CustomFoodForm } from "./CustomFoodForm";
 import { MealFields } from "./MealFields";
@@ -79,18 +79,21 @@ function IntakeForm({ app }: { app: AppController }) {
       : source === "pantry" && options.length === 1
         ? options[0]
         : undefined);
+  useEffect(() => {
+    if (food && !quantity) setMeasureId(defaultMeasure(food, 100).id);
+  }, [food?.id, source]);
   const measures = foodMeasures(food),
     measure = measures.find((m) => m.id === measureId) ?? measures[0];
   const grams = Number(quantity) * measure.grams;
   const fraction =
     unit === "servings"
       ? Number(amount) / (batch?.servings ?? 1)
-      : unit === "grams"
-        ? Number(amount) / ((batch ? batchWeight(batch) : undefined) ?? 1)
-        : Number(amount) / 100;
+      : Number(amount) / ((batch ? batchWeight(batch) : undefined) ?? 1);
   const valid =
     source === "prepared"
-      ? Number.isFinite(fraction) && fraction > 0
+      ? Number.isFinite(fraction) &&
+        fraction > 0 &&
+        fraction <= (batch?.remainingFraction ?? 0) + 1e-6
       : Number.isFinite(grams) && grams > 0;
   const preview =
     source === "prepared" && batch
@@ -267,11 +270,9 @@ function IntakeForm({ app }: { app: AppController }) {
                           Number(
                             (
                               fraction *
-                              (next === "percent"
-                                ? 100
-                                : next === "grams"
-                                  ? batchWeight(batch)!
-                                  : batch.servings)
+                              (next === "grams"
+                                ? batchWeight(batch)!
+                                : batch.servings)
                             ).toFixed(6),
                           ),
                         ),
@@ -323,7 +324,7 @@ function IntakeForm({ app }: { app: AppController }) {
                         setPicked(match ?? null);
                         setConfirmed(false);
                         setFoodId(next.id);
-                        setMeasureId("g");
+                        setMeasureId(defaultMeasure(next, 100).id);
                         setQuantity("");
                         setError("");
                       }}

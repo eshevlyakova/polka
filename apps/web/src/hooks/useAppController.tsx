@@ -11,9 +11,9 @@ import { useRecipeLibrary } from "./useRecipeLibrary";
 import type { LibraryCard } from "../../../../shared/recipeLibrary";
 import { recipePriority } from "../domain/recipePriority";
 import { RecipeArt } from "../components/FoodArt";
-import { RecipeRating } from "../components/RecipeRating";
+import { RecipeRated, RecipeRating } from "../components/RecipeRating";
 import {
-  hasRecipeRating,
+  isDislikedRecipe,
   rateRecipe,
   tasteScore,
   type TasteRecipe,
@@ -74,7 +74,7 @@ export function useAppController() {
     retrySave,
   } = usePolkaState();
   const library = useRecipeLibrary(
-    state.recipeFeedback?.map((f) => f.recipeId),
+    state.recipeFeedback?.filter(f => f.rating === "dislike").map((f) => f.recipeId),
   );
   const [tab, setTabState] = useState<Tab>("home");
   const history = useRef<Tab[]>([]);
@@ -205,7 +205,7 @@ export function useAppController() {
   }
   const [diaryDate, setDiaryDate] = useState(localDate());
   const [message, setMessage] = useState("");
-  const [lastRating, setLastRating] = useState<{
+  const [ratingNotice, setRatingNotice] = useState<{
     id: string;
     previous?: RecipeFeedback;
     rating: RecipeFeedback["rating"];
@@ -225,7 +225,7 @@ export function useAppController() {
         await commit(
           rateRecipe(state, recipe, rating, new Date().toISOString()),
         );
-        setLastRating({ id: recipe.id, previous, rating });
+        setRatingNotice({ id: recipe.id, previous, rating });
       } finally {
         ratingPending.current = false;
       }
@@ -249,7 +249,7 @@ export function useAppController() {
           ...(previous ? [previous] : []),
         ],
       });
-      setLastRating(null);
+      setRatingNotice(null);
     });
   }
   function openRatedRecipe(id: string) {
@@ -395,12 +395,16 @@ export function useAppController() {
   }
 
   return {
-    lastRating,
-    setLastRating,
+    ratingNotice,
+    setRatingNotice,
     removeRecipeRating,
     rateLibraryRecipe,
     openRatedRecipe,
-    isRecipeRated: (id: string) => hasRecipeRating(state, id),
+    isDislikedRecipe: (id: string) => isDislikedRecipe(state, id),
+    isLikedRecipe: (id: string) =>
+      state.recipeFeedback?.some(
+        (feedback) => feedback.recipeId === id && feedback.rating === "like",
+      ) ?? false,
     library,
     libraryOpen,
     libraryRecipeId,
@@ -463,7 +467,7 @@ export function useAppController() {
     openPantry,
   };
   function recipeCard(r: Recipe, leaving = false) {
-    if (hasRecipeRating(state, r.id) && !leaving) return null;
+    if (isDislikedRecipe(state, r.id) && !leaving) return null;
     const missing = shortages(r.ingredients, state.pantry, catalog);
     return (
       <article
@@ -533,13 +537,20 @@ export function useAppController() {
             </span>
           </div>
         </button>
-        <RecipeRating
-          name={r.name}
-          disabled={saving}
-          onRate={(rating) =>
-            saveRecipeRating(recipeFeatures(r, catalog), rating)
-          }
-        />
+        {!state.recipeFeedback?.some(
+          (feedback) => feedback.recipeId === r.id && feedback.rating === "like",
+        ) && (
+          <RecipeRating
+            name={r.name}
+            disabled={saving}
+            onRate={(rating) =>
+              saveRecipeRating(recipeFeatures(r, catalog), rating)
+            }
+          />
+        )}
+        {state.recipeFeedback?.some(
+          (feedback) => feedback.recipeId === r.id && feedback.rating === "like",
+        ) && <RecipeRated />}
       </article>
     );
   }

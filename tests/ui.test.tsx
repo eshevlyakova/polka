@@ -20,10 +20,11 @@ afterEach(() => {
   localStorage.clear();
 });
 it("real input persists pantry and diary across remount", async () => {
-  localStorage.setItem("polka:v1:browser", JSON.stringify(emptyState()));
+  const state = emptyState();
+  state.settings.onboarded = true;
+  localStorage.setItem("polka:v1:browser", JSON.stringify(state));
   localStorage.setItem("polka:v1:browser:demo-ready-v3", "1");
   const view = render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: "Позже", exact: true }));
   fireEvent.click(screen.getByRole("button", { name: "Полка", exact: true }));
   fireEvent.click(
     screen.getByRole("button", { name: "Добавить продукт", exact: true }),
@@ -275,7 +276,7 @@ it("pantry recipe action filters by product and can return to pantry", async () 
   render(<App />);
   fireEvent.click(screen.getByRole("button", { name: "Полка", exact: true }));
   fireEvent.click(
-    screen.getByRole("button", { name: "Рецепты с продуктом: Яйцо" }),
+    screen.getByRole("button", { name: "Найти рецепты: Яйцо" }),
   );
   await waitFor(() =>
     expect(

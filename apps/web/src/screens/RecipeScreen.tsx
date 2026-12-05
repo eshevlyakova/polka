@@ -19,7 +19,6 @@ function RecipePage({ app }: { app: AppController }) {
   const recipe = app.selected!;
   const [editing, setEditing] = useState(false);
   const [done, setDone] = useState<number[]>([]);
-  const [weight, setWeight] = useState("");
   const [error, setError] = useState("");
   const [servingsInput, setServingsInput] = useState(
     String(app.recipeServings),
@@ -35,12 +34,13 @@ function RecipePage({ app }: { app: AppController }) {
     })),
     app.catalog,
   );
+  const estimatedTotalWeight = estimateWeight(recipe, app.draft);
+  const totalWeight = estimatedTotalWeight;
   function portions(value: number) {
     try {
       app.setDraft(scaleIngredients(app.draft, app.recipeServings, value));
       app.setRecipeServings(value);
       setServingsInput(String(value));
-      setWeight("");
       setError("");
     } catch (err) {
       setError((err as Error).message);
@@ -67,14 +67,15 @@ function RecipePage({ app }: { app: AppController }) {
           <div>
             <h2 id="recipe-portions-title">Сколько приготовим?</h2>
             <p>
-              1 порция {weight && Number(weight) > 0 ? "—" : "≈"}{" "}
+              1 порция ≈{" "}
               {formatAmount(
-                (Number(weight) > 0
-                  ? Number(weight)
-                  : estimateWeight(recipe, app.draft)) / app.recipeServings,
+                estimatedTotalWeight / app.recipeServings,
                 0,
               )}{" "}
               г
+            </p>
+            <p className="recipe-weight-total">
+              Всё блюдо ≈ {formatAmount(totalWeight, 0)} г
             </p>
           </div>
           <div className="portions-stepper">
@@ -140,13 +141,11 @@ function RecipePage({ app }: { app: AppController }) {
               editing={editing}
               available={app.available(item.foodId)}
               onChange={(value) => {
-                setWeight("");
                 app.setDraft(
                   app.draft.map((i, j) => (j === index ? value : i)),
                 );
               }}
               onRemove={() => {
-                setWeight("");
                 app.setDraft(app.draft.filter((_, j) => j !== index));
               }}
             />
@@ -155,7 +154,6 @@ function RecipePage({ app }: { app: AppController }) {
             <button
               className="text-button"
               onClick={() => {
-                setWeight("");
                 app.setDraft([
                   ...app.draft,
                   { foodId: app.catalog[0].id, grams: 50 },
@@ -222,25 +220,6 @@ function RecipePage({ app }: { app: AppController }) {
         </section>
         <section className="recipe-finish">
           <h2>Блюдо готово?</h2>
-          <details className="cooked-weight">
-            <summary>Указать вес готового блюда</summary>
-            <label>
-              Готовый вес, г
-              <input
-                aria-label="Готовый вес, г"
-                type="number"
-                min="1"
-                max="100000"
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-                placeholder="Если взвесил блюдо"
-              />
-            </label>
-            <p>
-              Уточнит расчётный вес порции. Без взвешивания остаётся
-              приблизительная оценка.
-            </p>
-          </details>
           <button
             className="primary"
             disabled={
@@ -257,7 +236,6 @@ function RecipePage({ app }: { app: AppController }) {
                   app.catalog,
                   crypto.randomUUID(),
                   new Date().toISOString(),
-                  weight.trim() ? Number(weight) : undefined,
                 );
                 await app.commit(next);
                 app.finishCooking();

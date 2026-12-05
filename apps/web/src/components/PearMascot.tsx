@@ -21,7 +21,7 @@ export function PearMascot({
     <div
       className={`mascot ${compact ? "compact" : ""} ${pose === "proud" ? "mascot-proud" : ""}`}
     >
-      <span className="mascot-bubble">{message}</span>
+      {message != null && <span className="mascot-bubble">{message}</span>}
       {pose === "proud" ? (
         <ProfilePearArt />
       ) : (

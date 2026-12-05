@@ -1,3 +1,4 @@
+import { receiptGrams } from "../shared/receipt";
 import { expect, it, vi } from "vitest";
 import {
   voiceAudio,
@@ -152,7 +153,7 @@ it("uses the full clarification context, derives mass and nutrition from code, a
   expect(result.items[0].grams).toBe(400);
   expect(result.items[0]).not.toHaveProperty("per100");
   expect(result.items[0].candidates.length).toBeGreaterThan(0);
-  expect(JSON.parse(fetcher.mock.calls[0][1].body).messages[1].content).toBe(
+  expect(JSON.parse(fetcher.mock.calls[0][1].body).messages.find((m: {role: string}) => m.role === "user").content).toBe(
     JSON.stringify(turns),
   );
 });
@@ -280,35 +281,21 @@ it("does not resurrect a removed live item or overwrite edited mass when the mod
   ).toMatchObject({ id: "a", grams: "350", name: "Мой творог" });
 });
 
-it("synthesizes bounded Russian questions using the server-side Timeweb key and sanitizes failures", async () => {
+it("requires a SpeechKit key and validates questions before sending audio requests", async () => {
   const { speakQuestion } = await import("../apps/backend/src/ai/speech");
-  const fetcher = vi
-    .fn()
-    .mockResolvedValue(new Response(new Uint8Array([73, 68, 51, 1])));
-  expect(
-    await speakQuestion(
-      { text: "Сколько граммов?" },
-      connection,
-      undefined,
-      fetcher,
-    ),
-  ).toEqual({ audio: "SUQzAQ==" });
-  expect(fetcher.mock.calls[0][0]).toBe(
-    "https://api.timeweb.ai/v1/audio/speech",
-  );
-  expect(JSON.parse(fetcher.mock.calls[0][1].body)).toMatchObject({
-    model: "openai/gpt-4o-mini-tts",
-    input: "Сколько граммов?",
-    response_format: "mp3",
-  });
+  const fetcher = vi.fn();
   await expect(
-    speakQuestion({ text: "x".repeat(401) }, connection, undefined, fetcher),
+    speakQuestion({ text: "Сколько?" }, undefined, undefined, fetcher),
+  ).rejects.toMatchObject({ status: 503 });
+  await expect(
+    speakQuestion({ text: "x".repeat(401) }, "test", undefined, fetcher),
   ).rejects.toThrow();
+  expect(fetcher).not.toHaveBeenCalled();
   const failed = vi
     .fn()
     .mockResolvedValue(new Response("private-test-key", { status: 402 }));
   await expect(
-    speakQuestion({ text: "Сколько?" }, connection, undefined, failed),
+    speakQuestion({ text: "Сколько?" }, "test", undefined, failed),
   ).rejects.toThrow("Не удалось озвучить");
 });
 
@@ -436,4 +423,193 @@ it("preserves a spoken milk brand and asks for the missing fat separately", asyn
     fetcher,
   );
   expect(next.items[0].name).toBe("Молоко Домик в деревне 2,5%");
+});
+
+it("keeps a short weight answer across unrelated replies and leaves unconfirmed fat out", async () => {
+  const turns = [
+    { role: "user", content: "Есть молоко" },
+    { role: "assistant", content: "Молоко: сколько у тебя по весу?" },
+    { role: "user", content: "Один килограмм." },
+    { role: "assistant", content: "А какая жирность у молока?" },
+    { role: "user", content: "Сейчас посмотрю" },
+  ];
+  const fetcher = vi.fn(async () =>
+    Response.json({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              items: [{ name: "Молоко 3,2%", quantity: null, unit: null }],
+              question: "Сколько граммов молока?",
+            }),
+          },
+        },
+      ],
+    }),
+  );
+  const result = await interpretProducts(
+    { turns },
+    connection,
+    undefined,
+    fetcher,
+  );
+  expect(result.items[0]).toMatchObject({ name: "Молоко", grams: 1000 });
+  expect(result.question).toContain("жирность");
+  turns.push(
+    { role: "assistant", content: result.question },
+    { role: "user", content: "Не знаю" },
+  );
+  const skipped = await interpretProducts(
+    { turns },
+    connection,
+    undefined,
+    fetcher,
+  );
+  expect(skipped.items[0]).toMatchObject({ name: "Молоко", grams: 1000 });
+  expect(skipped.question).toBe("");
+});
+
+it("uses the Russian SpeechKit voice when the server key is configured", async () => {
+  const { speakQuestion } = await import("../apps/backend/src/ai/speech");
+  const fetcher = vi.fn(
+    async (_url: string | URL | Request, _init?: RequestInit) =>
+      new Response(
+        [
+          { result: { audioChunk: { data: "AQ==" } } },
+          { result: { textChunk: { text: "Молоко" } } },
+          { result: { audioChunk: { data: "AgM=" } } },
+        ]
+          .map((frame) => JSON.stringify(frame))
+          .join("\n"),
+      ),
+  );
+  expect(
+    await speakQuestion(
+      { text: "Какой жирности молоко?" },
+      "test",
+      undefined,
+      fetcher,
+    ),
+  ).toEqual({ audio: "AQID" });
+  const [url, init] = fetcher.mock.calls[0];
+  expect(String(url)).toBe(
+    "https://tts.api.cloud.yandex.net/tts/v3/utteranceSynthesis",
+  );
+  expect(JSON.parse(String(init?.body))).toMatchObject({
+    model: "livetts",
+    hints: [{ voice: "sergey" }],
+    outputAudioSpec: { containerAudio: { containerAudioType: "MP3" } },
+  });
+});
+
+it.each([
+  ["полтора килограмма", 1500],
+  ["ну, примерно полкило", 500],
+  ["два с половиной килограмма", 2500],
+  ["четверть килограмма", 250],
+])("accepts a spoken estimate: %s", async (reply, grams) => {
+  const { reconcileSpokenDetails } =
+    await import("../apps/backend/src/ai/spokenDetails");
+  const item = {
+    name: "Рис",
+    quantity: null,
+    unit: null,
+    packageSize: null,
+    packageUnit: null,
+  };
+  reconcileSpokenDetails(
+    [item],
+    [
+      { role: "assistant", content: "Рис: примерно сколько осталось?" },
+      { role: "user", content: reply },
+    ],
+  );
+  expect(receiptGrams(item)).toBe(grams);
+});
+
+it("rephrases twice and defers only the unanswered detail, keeping the next product in play", async () => {
+  const { planClarifications } =
+    await import("../apps/backend/src/ai/voiceClarifications");
+  const items = ["Рис", "Сахар"].map((name) => ({
+    name,
+    quantity: null,
+    unit: null,
+    packageSize: null,
+    packageUnit: null,
+  }));
+  const turns: import("../shared/voice").VoiceTurn[] = [
+    { role: "user", content: "Рис и сахар" },
+  ];
+  const questions = new Set<string>();
+  for (const reply of ["Сейчас", "Подожди", "Смотрю"]) {
+    const { question } = planClarifications(items, turns, "");
+    expect(question).toContain("Рис");
+    questions.add(question);
+    turns.push(
+      { role: "assistant", content: question },
+      { role: "user", content: reply },
+    );
+  }
+  expect(questions.size).toBe(3);
+  const review = planClarifications(items, turns, "");
+  expect(review.question).toContain("Сахар");
+  expect(review.hints.get(items[0])).toEqual(["quantity"]);
+});
+
+it("speaks the model's own question and understands a short answer without the product in the spoken wording", async () => {
+  const turns: import("../shared/voice").VoiceTurn[] = [
+    { role: "user", content: "Молоко и рис" },
+  ];
+  const fetcher = vi.fn(async () =>
+    Response.json({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              items: [
+                { name: "Молоко", quantity: null, unit: null },
+                { name: "Рис", quantity: 200, unit: "g" },
+              ],
+              question: "А в бутылке много осталось?",
+              questionProduct: "Молоко",
+              questionField: "quantity",
+            }),
+          },
+        },
+      ],
+    }),
+  );
+  const first = await interpretProducts(
+    { turns },
+    connection,
+    undefined,
+    fetcher,
+  );
+  expect(first.question).toBe("А в бутылке много осталось?");
+  turns.push(
+    {
+      role: "assistant",
+      content: first.question,
+      clarification: first.clarification,
+    },
+    { role: "user", content: "Полтора литра" },
+  );
+  const next = await interpretProducts(
+    { turns },
+    connection,
+    undefined,
+    fetcher,
+  );
+  expect(next.items[0]).toMatchObject({ quantity: 1.5, unit: "l" });
+  expect(next.question).toBe("");
+});
+it("understands spoken fat and asks for the missing dairy brand", async () => {
+  const { reconcileSpokenDetails } = await import("../apps/backend/src/ai/spokenDetails");
+  const { planClarifications } = await import("../apps/backend/src/ai/voiceClarifications");
+  const item = { name: "Кефир", quantity: 1, unit: "l" as const, packageSize: null, packageUnit: null };
+  item.quantity = 1;
+  const turns = [{role:"assistant" as const, content:"Какой жирности кефир?"},{role:"user" as const, content:"два и пять"}];
+  reconcileSpokenDetails([item], turns);
+  expect(item.name).toBe("Кефир 2,5%");
+  expect(planClarifications([{...item, unit:"kg"}], turns, "").question).toMatch(/марк/);
 });

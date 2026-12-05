@@ -18,6 +18,7 @@ export type ReceiptCandidate = {
   needsUnitConfirmation?: boolean;
 };
 export type ReceiptItem = ReceiptLine & {
+  reviewDetails?: ("fat" | "brand" | "quantity" | "package")[];
   id: string;
   grams: number | null;
   candidates: ReceiptCandidate[];

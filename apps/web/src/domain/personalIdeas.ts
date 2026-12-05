@@ -1,6 +1,6 @@
 import type { AppState, Food, Recipe } from "./model";
 import {
-  hasRecipeRating,
+  isDislikedRecipe,
   recipeSimilarity,
   tasteScore,
   type TasteRecipe,
@@ -53,7 +53,7 @@ export function personalLibraryIdeas(
   const scored = all
     .filter(
       (r) =>
-        !hasRecipeRating(state, r.id) &&
+        !isDislikedRecipe(state, r.id) &&
         (r.minutes === null || r.minutes <= state.settings.maxMinutes) &&
         r.ingredients.some(
           (i) =>

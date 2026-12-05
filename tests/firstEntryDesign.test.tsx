@@ -19,23 +19,26 @@ afterEach(() => {
 it.each([
   ["Назвать продукты голосом", "Разберём твой холодильник"],
   ["Добавить по чеку", "Продукты из чека"],
-  ["Ввести вручную", "Добавить на полку"],
 ])(
   "offers %s directly without a mandatory questionnaire or demo choice",
   async (button, dialog) => {
     render(<App />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
-      "Что есть дома?",
+      "Разберём холодильник?",
     );
     expect(
       screen.queryByRole("navigation", { name: "Основная навигация" }),
     ).toBeNull();
     expect(screen.queryByLabelText("Имя")).toBeNull();
     expect(screen.queryByText(/демо|тестирования/i)).toBeNull();
+    expect(screen.queryByRole("button", {name: /Позже|Ввести вручную/})).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: button }));
     await screen.findByRole("dialog", { name: dialog });
     expect(
       JSON.parse(localStorage.getItem("polka:v1:browser")!).pantry,
     ).toEqual([]);
+    fireEvent.click(screen.getByRole("button", {name:"Закрыть"}));
+    expect(screen.getByRole("heading", {name:"Разберём холодильник?"})).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem("polka:v1:browser")!).settings.onboarded).toBeFalsy();
   },
 );

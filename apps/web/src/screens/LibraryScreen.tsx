@@ -70,8 +70,8 @@ export function LibraryScreen({ app }: { app: AppController }) {
   }
   const page = library.page;
   const visibleCards = useRecipePresence(
-    page?.items.filter((r) => !app.isRecipeRated(r.id)) ?? [],
-    app.isRecipeRated,
+    page?.items.filter((r) => !app.isDislikedRecipe(r.id)) ?? [],
+    app.isDislikedRecipe,
   );
   const filtered = Boolean(
     request?.query ||
@@ -154,7 +154,6 @@ export function LibraryScreen({ app }: { app: AppController }) {
                 inputMode="numeric"
                 type="text"
                 maxLength={4}
-                placeholder="Любое"
                 value={minutes}
                 aria-invalid={!!timeError}
                 aria-describedby={timeError ? "library-time-error" : undefined}
@@ -257,6 +256,7 @@ export function LibraryScreen({ app }: { app: AppController }) {
                 key={r.id}
                 recipe={r}
                 leaving={leaving}
+                rated={app.isLikedRecipe(r.id)}
                 onOpen={app.openLibraryRecipe}
                 disabled={app.saving}
                 onRate={(rating) => app.rateLibraryRecipe(r, rating)}

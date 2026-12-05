@@ -6,6 +6,7 @@ export interface AiProviderEnv {
   AI_TEXT_MODEL?: string;
   AI_VISION_MODEL?: string;
   AI_SPEECH_MODEL?: string;
+  YANDEX_SPEECHKIT_API_KEY?: string;
 }
 
 export interface TimewebConnection {

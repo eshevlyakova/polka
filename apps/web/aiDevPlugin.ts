@@ -77,6 +77,7 @@ export function aiDevPlugin(): Plugin {
               AI_TEXT_MODEL: env.AI_TEXT_MODEL,
               AI_VISION_MODEL: env.AI_VISION_MODEL,
               AI_SPEECH_MODEL: env.AI_SPEECH_MODEL,
+              YANDEX_SPEECHKIT_API_KEY: env.YANDEX_SPEECHKIT_API_KEY,
               ALLOWED_ORIGIN: origin,
               BOT_TOKEN: env.BOT_TOKEN,
               DATABASE_URL: env.DATABASE_URL,

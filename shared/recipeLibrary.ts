@@ -44,6 +44,7 @@ export type LibraryRecipe = {
   diets: string[];
   servings: number | null;
   minutes: number | null;
+  estimatedMinutes?: boolean;
   perServing: Nutrients | null;
   ingredients: LibraryIngredient[];
   steps: string[];

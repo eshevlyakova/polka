@@ -80,7 +80,7 @@ it("uses likes and dislikes beyond the first 24 catalogue results, without viola
     tasteScore(features(candidates[0]), state),
   );
   expect(
-    personalLibraryIdeas([...candidates, liked, preferred], state, foods)[0].id,
+    personalLibraryIdeas([...candidates, preferred], state, foods)[0].id,
   ).toBe("banana");
   state.settings.exclusions = "банан";
   expect(

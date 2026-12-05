@@ -12,11 +12,16 @@ export async function telegramCall(
       signal: AbortSignal.timeout(10000),
     },
   );
-  if (
-    !response.ok ||
-    ((await response.json()) as { ok?: boolean } | null)?.ok !== true
-  )
-    throw new Error("Telegram request failed");
+  const result = (await response.json().catch(() => null)) as {
+    ok?: boolean;
+    description?: string;
+  } | null;
+  if (!response.ok || result?.ok !== true)
+    throw new Error(
+      result?.description
+        ? `Telegram: ${result.description}`
+        : `Telegram не принял запрос ${method}.`,
+    );
 }
 
 export async function welcomeUser(
@@ -31,7 +36,7 @@ export async function welcomeUser(
     chat_id: chatId,
     photo: new URL("polka-welcome.jpg", url).href,
     caption:
-      "Что есть дома? Назови продукты голосом или добавь чек. Полка предложит, что приготовить, а после еды поможет записать порцию в дневник.",
+      "Посмотри, что есть дома, выбери, что приготовить, или запиши, что уже съел.",
     reply_markup: {
       inline_keyboard: [
         [

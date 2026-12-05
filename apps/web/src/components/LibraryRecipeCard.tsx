@@ -1,5 +1,5 @@
-import { Clock3, ArrowUpRight, ShoppingBasket } from "lucide-react";
-import { RecipeRating } from "./RecipeRating";
+import { Clock3, ShoppingBasket } from "lucide-react";
+import { RecipeRated, RecipeRating } from "./RecipeRating";
 import type { RecipeFeedback } from "../../../../shared/model";
 import {
   libraryCategories,
@@ -11,12 +11,14 @@ export function LibraryRecipeCard({
   onRate,
   disabled,
   leaving = false,
+  rated = false,
 }: {
   recipe: LibraryCard;
   onOpen: (recipe: LibraryCard) => void;
   onRate?: (rating: RecipeFeedback["rating"]) => void;
   disabled?: boolean;
   leaving?: boolean;
+  rated?: boolean;
 }) {
   return (
     <article
@@ -35,7 +37,7 @@ export function LibraryRecipeCard({
             <Clock3 size={13} />
             {recipe.minutes === null
               ? "Время не указано"
-              : `${recipe.minutes} мин`}
+              : `${recipe.estimatedMinutes ? "≈ " : ""}${recipe.minutes} мин`}
           </span>
         </span>
         <strong>{recipe.name}</strong>
@@ -46,7 +48,7 @@ export function LibraryRecipeCard({
               ? `${Math.round(recipe.perServing.kcal)} ккал / порция`
               : "КБЖУ — после подготовки"}
           </span>
-          <ArrowUpRight size={20} />
+          
         </span>
         {recipe.stockMatches > 0 && (
           <span className="library-stock">
@@ -56,9 +58,10 @@ export function LibraryRecipeCard({
           </span>
         )}
       </button>
-      {onRate && (
+      {onRate && !rated && (
         <RecipeRating name={recipe.name} disabled={disabled} onRate={onRate} />
       )}
+      {rated && <RecipeRated />}
     </article>
   );
 }

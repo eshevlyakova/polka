@@ -29,6 +29,22 @@ export async function authorizedAiTask(
   ) => Promise<unknown>,
   maxBody = 24_000,
 ): Promise<Response> {
+  return authorizedRequest(
+    request,
+    env,
+    local,
+    (value, signal) => task(value, aiCredentials(env), signal),
+    maxBody,
+  );
+}
+
+export async function authorizedRequest(
+  request: Request,
+  env: AiEnv,
+  local: boolean,
+  task: (value: unknown, signal: AbortSignal) => Promise<unknown>,
+  maxBody = 24_000,
+): Promise<Response> {
   const origin = request.headers.get("Origin");
   const allowed =
     env.ALLOWED_ORIGIN?.split(",").map((value) => value.trim()) ?? [];
@@ -52,7 +68,6 @@ export async function authorizedAiTask(
   if (request.method !== "POST")
     return json({ error: "Нужен POST-запрос." }, 405);
   try {
-    const credentials = aiCredentials(env);
     let user = "local";
     if (!local) {
       if (!env.BOT_TOKEN && !env.DATABASE_URL)
@@ -117,7 +132,7 @@ export async function authorizedAiTask(
     visits.set(visitKey, visit);
     active.add(user);
     try {
-      return json(await task(value, credentials, request.signal));
+      return json(await task(value, request.signal));
     } finally {
       active.delete(user);
     }

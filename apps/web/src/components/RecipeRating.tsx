@@ -30,3 +30,12 @@ export function RecipeRating({
     </div>
   );
 }
+
+export function RecipeRated() {
+  return (
+    <div className="recipe-rated-confirmation" role="status">
+      <ThumbsUp size={16} aria-hidden="true" />
+      <span>Вы оценили этот рецепт</span>
+    </div>
+  );
+}

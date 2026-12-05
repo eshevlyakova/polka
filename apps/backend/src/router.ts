@@ -1,5 +1,10 @@
 import { telegramWebhook, webhookPath } from "./telegram/webhook";
-import { authorizedAiTask, handleAiRequest, type AiEnv } from "./ai/handler";
+import {
+  authorizedRequest,
+  authorizedAiTask,
+  handleAiRequest,
+  type AiEnv,
+} from "./ai/handler";
 import { recognizeReceipt } from "./ai/receipt";
 import { interpretProducts, transcribeProducts } from "./ai/voice";
 import { speakQuestion } from "./ai/speech";
@@ -43,8 +48,8 @@ export async function handleRequest(
       VOICE_BODY_LIMIT,
     );
   if (url.pathname === "/api/ai/speak")
-    return authorizedAiTask(request, env, local, (value, connection, signal) =>
-      speakQuestion(value, connection, signal),
+    return authorizedRequest(request, env, local, (value, signal) =>
+      speakQuestion(value, env.YANDEX_SPEECHKIT_API_KEY?.trim(), signal),
     );
   if (url.pathname === "/api/ai/products")
     return authorizedAiTask(request, env, local, (value, connection, signal) =>

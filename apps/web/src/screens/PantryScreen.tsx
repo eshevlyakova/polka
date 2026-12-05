@@ -1,6 +1,6 @@
 import { PreparedFood } from "../components/PreparedFood";
 import { FoodArt } from "../components/FoodArt";
-import { Plus, Trash2, Pencil, ChefHat } from "lucide-react";
+import { Plus, Trash2, Pencil } from "lucide-react";
 import { Empty } from "../components/ui";
 
 import type { AppController } from "../hooks/useAppController";
@@ -84,14 +84,7 @@ export function PantryScreen({ app }: { app: AppController }) {
                           })}{" "}
                           г
                         </p>
-                        <button
-                          className="pantry-recipes-button"
-                          onClick={() => openFoodRecipes(p.foodId)}
-                          aria-label={`Рецепты с продуктом: ${foodName(p.foodId)}`}
-                        >
-                          <ChefHat size={14} />
-                          Рецепты
-                        </button>
+
                       </div>
                     </div>
                     <div className="pantry-item-actions">

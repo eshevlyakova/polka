@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Archive, Home, NotebookPen, UserRound } from "lucide-react";
 import { Dialogs } from "./components/Dialogs";
 import { Logo } from "./components/ui";
@@ -15,6 +16,17 @@ import { OnboardingDialog } from "./components/dialogs/OnboardingDialog";
 export function App() {
   const app = useAppController();
   const { error, setError, message, setMessage, tab, setTab } = app;
+  const pantryNotice = message.startsWith("Продукты уже на полке") || message === "Продукты добавлены на полку.";
+  useEffect(() => {
+    if (!pantryNotice) return;
+    const timer = window.setTimeout(() => setMessage(""), 7000);
+    return () => window.clearTimeout(timer);
+  }, [message, pantryNotice, setMessage]);
+  useEffect(() => {
+    if (!app.ratingNotice) return;
+    const timer = window.setTimeout(() => app.setRatingNotice(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [app.ratingNotice, app.setRatingNotice]);
   const welcome = !app.state.settings.onboarded || (app.session?.mode === "account" && app.state.settings.profileConfirmed !== true);
   return (
     <div
@@ -65,42 +77,31 @@ export function App() {
         </div>
       )}
       {message && (
-        <div className="notice" role="status">
+        <div className={pantryNotice ? "notice pantry-success" : "notice"} role="status">
           {message}
           <button onClick={() => setMessage("")} aria-label="Скрыть сообщение">
             ×
           </button>
         </div>
       )}
-      <main>
-        {app.lastRating && (
-          <div className="notice recipe-rating-notice" role="status">
-            <span>
-              {app.lastRating.rating === "like"
-                ? "Учтём твой вкус в следующих идеях."
-                : "Убрали рецепт. Учтём, что тебе не понравилось."}
-            </span>
+      {app.ratingNotice?.rating === "dislike" && (
+          <div className="recipe-rating-toast" role="status">
+            <span>Рецепт убран из подборки</span>
             <button
               type="button"
               disabled={app.saving}
               onClick={() =>
                 app.removeRecipeRating(
-                  app.lastRating!.id,
-                  app.lastRating!.previous,
+                  app.ratingNotice!.id,
+                  app.ratingNotice!.previous,
                 )
               }
             >
               Отменить
             </button>
-            <button
-              type="button"
-              aria-label="Скрыть оценку"
-              onClick={() => app.setLastRating(null)}
-            >
-              ×
-            </button>
           </div>
         )}
+      <main>
         {welcome ? (
           <OnboardingDialog app={app} />
         ) : app.selected ? (
@@ -138,6 +139,7 @@ export function App() {
                 onClick={() => {
                   if (key === "home") app.setRecipeFoodId(null);
                   setTab(key);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
               >
                 <Icon size={21} />

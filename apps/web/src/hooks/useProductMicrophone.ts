@@ -5,6 +5,7 @@ export function useProductMicrophone(
   onAudio: (blob: Blob, finished: boolean) => void,
   onError: (message: string) => void,
   keepBetweenTurns = false,
+  pauseMs = 1050,
 ) {
   const [recording, setRecording] = useState(false);
   const [requesting, setRequesting] = useState(false);
@@ -174,7 +175,7 @@ export function useProductMicrophone(
             lastSpeech = now;
           }
         }
-        if ((heardSpeech && now - lastSpeech > 1050) || now - started > 60000)
+        if ((heardSpeech && now - lastSpeech > pauseMs) || now - started > 60000)
           stop(false);
       }, 200);
     } catch (error) {

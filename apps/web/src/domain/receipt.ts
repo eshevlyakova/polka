@@ -154,5 +154,5 @@ export function importReceipt(
       label: row.name.trim(),
     });
   }
-  return { ...state, pantry, customFoods };
+  return { ...state, pantry, customFoods, settings: { ...state.settings, onboarded: true } };
 }

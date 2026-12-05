@@ -133,14 +133,14 @@ export function LibraryRecipeScreen({ app }: { app: AppController }) {
             <h1>{recipe.name}</h1>
             <p>
               <Clock3 size={15} />
-              {recipe.minutes === null ? "Время в источнике не указано" : `${recipe.minutes} мин`}
+              {recipe.minutes === null ? "Время в источнике не указано" : `${recipe.estimatedMinutes ? "≈ " : ""}${recipe.minutes} мин`}
             </p>
           </header>
           <p className="library-summary">{recipe.summary}</p>
           <section className="recipe-portions">
             <div>
               <h2>Сколько приготовим?</h2>
-              {recipe.servings === null && <p className="recipe-measures-note">Порции для адаптации. Ниже — исходные количества ингредиентов.</p>}
+              {recipe.servings === null && <p className="recipe-measures-note">Исходные количества приняты за 2 порции.</p>}
             </div>
             <div className="portions-stepper">
               <button
@@ -200,7 +200,7 @@ export function LibraryRecipeScreen({ app }: { app: AppController }) {
                     </small>
                   )}
                 </div>
-                <span>{libraryQuantity(i, servings, recipe.servings)}</span>
+                <span>{libraryQuantity(i, servings, recipe.servings ?? 2)}</span>
               </div>
             ))}
           </section>
@@ -271,17 +271,6 @@ export function LibraryRecipeScreen({ app }: { app: AppController }) {
               </p>
             )}
           </section>
-          <p className="library-attribution">
-            Рецепт:{" "}
-            <a href={recipe.origin.url} target="_blank" rel="noreferrer">
-              {recipe.origin.label}
-            </a>{" "}
-            ·{" "}
-            <a href={recipe.origin.licenseUrl} target="_blank" rel="noreferrer">
-              {recipe.origin.license}
-            </a>
-            {recipe.perServing ? ". КБЖУ — оценка из источника." : ". В источнике нет КБЖУ; рассчитаем по составу после подготовки рецепта."}
-          </p>
         </>
       )}
     </article>

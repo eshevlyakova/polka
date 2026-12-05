@@ -1,7 +1,7 @@
 import { ChefHat, Plus } from "lucide-react";
 import { Empty, Macros } from "./ui";
 import { scale } from "../domain/nutrition";
-import { portionLabel } from "../domain/cooking";
+import { batchWeight, formatAmount, portionLabel } from "../domain/cooking";
 import type { AppController } from "../hooks/useAppController";
 
 export function PreparedFood({ app }: { app: AppController }) {
@@ -38,6 +38,11 @@ export function PreparedFood({ app }: { app: AppController }) {
                 из {batch.servings} порций
               </strong>
             </div>
+            {batchWeight(batch) && (
+              <p className="intake-measure-note">
+                Всё блюдо {batch.cookedWeightGrams ? "—" : "≈"} {formatAmount(batchWeight(batch)!, 0)} г
+              </p>
+            )}
             <progress
               title={portionLabel(batch)}
               value={batch.remainingFraction}
@@ -45,7 +50,9 @@ export function PreparedFood({ app }: { app: AppController }) {
               aria-label={`Остаток блюда: ${Math.round(batch.remainingFraction * 100)}%`}
             />
             <p className="prepared-macros-label">КБЖУ оставшейся части</p>
-            <p className="intake-measure-note">{portionLabel(batch)}</p>
+            {batchWeight(batch) && (
+              <p className="intake-measure-note">{portionLabel(batch)}</p>
+            )}
             <Macros n={scale(batch.nutrients, batch.remainingFraction)} />
             <button
               className="secondary"

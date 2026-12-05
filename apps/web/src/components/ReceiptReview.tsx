@@ -104,6 +104,21 @@ export function ReceiptReview({
                     Уточни массу.
                   </p>
                 )}
+                {recognized.reviewDetails?.some(
+                  (field) => field === "fat" || field === "brand",
+                ) &&
+                  !row.foodId && (
+                    <p className="receipt-hint">
+                      Выбери вариант с упаковки. Осталось уточнить{" "}
+                      {recognized.reviewDetails
+                        .filter((field) => field === "fat" || field === "brand")
+                        .map((field) =>
+                          field === "fat" ? "жирность" : "марку",
+                        )
+                        .join(" и ")}
+                      .
+                    </p>
+                  )}
                 <ReceiptNutrition
                   row={row}
                   catalog={catalog}

@@ -19,7 +19,7 @@ export function portionLabel(batch: Batch) {
   const weight = batchWeight(batch);
   return weight
     ? `1 порция ${batch.cookedWeightGrams ? "—" : "≈"} ${formatAmount(weight / batch.servings, 0)} г`
-    : "Вес порции не указан";
+    : "";
 }
 export function scaleIngredients(
   ingredients: Ingredient[],

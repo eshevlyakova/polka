@@ -16,11 +16,7 @@ for (const [method, body] of [
   [
     "setChatMenuButton",
     {
-      menu_button: {
-        type: "web_app",
-        text: "Открыть Полку",
-        web_app: { url: WEB_APP_URL },
-      },
+      menu_button: { type: "default" },
     },
   ],
   [

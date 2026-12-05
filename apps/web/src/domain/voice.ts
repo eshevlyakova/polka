@@ -12,11 +12,14 @@ export function voiceDrafts(items: ReceiptItem[], catalog: Food[]) {
     // Leave that choice to the user during review.
     const selected = row.options.find((food) => food.id === row.foodId);
     if (
-      /молок[оа]/iu.test(item.name) &&
+      (/молок[оа]/iu.test(item.name) || /\d\s*%/u.test(selected?.name ?? "")) &&
       selected &&
       selected.name.toLocaleLowerCase("ru") !==
-        item.name.toLocaleLowerCase("ru") &&
-      !/\d\s*%/u.test(item.name)
+        item.name.toLocaleLowerCase("ru")
+    )
+      row.foodId = "";
+    if (
+      item.reviewDetails?.some((field) => field === "brand" || field === "fat")
     )
       row.foodId = "";
     const volume = voiceVolume(item);
@@ -26,10 +29,10 @@ export function voiceDrafts(items: ReceiptItem[], catalog: Food[]) {
         grams: String(volume.grams),
         quantityHint: `${volume.ml.toLocaleString("ru")} мл · примерно ${volume.grams.toLocaleString("ru")} г`,
       };
-    if (row.grams || !item.quantity || !row.foodId || item.packageSize !== null)
+    if (row.grams || !item.quantity || item.packageSize !== null)
       return row;
     const food = row.options.find((f) => f.id === row.foodId);
-    const measures = foodMeasures(food);
+    const measures = foodMeasures(food ?? {id: "", name: item.name});
     const unit =
       item.unit === "pcs"
         ? "piece"

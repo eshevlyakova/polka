@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { foods, recipes } from "../apps/web/src/data/catalog";
 import { scaleIngredients, shortages } from "../apps/web/src/domain/cooking";
-import { foodMeasures, toGrams } from "../apps/web/src/domain/measures";
+import { defaultMeasure, foodMeasures, toGrams } from "../apps/web/src/domain/measures";
 import { calculate, scale } from "../apps/web/src/domain/nutrition";
 import { cook } from "../apps/web/src/domain/actions";
 import { emptyState } from "../shared/model";
@@ -43,6 +43,16 @@ it("uses food-specific household estimates instead of a universal spoon mass", (
     ),
   ).toBe(100);
   expect(foodMeasures(foods.find((f) => f.id === "chicken"))).toHaveLength(1);
+});
+it("offers pieces for whole produce, without assigning them to flavoured dairy or sweets", () => {
+  for (const name of ["Яйцо куриное Окское", "Банан", "Яблоки, свежие", "Слива"]) {
+    expect(defaultMeasure({ id: "sample", name, emoji: "", per100: foods[0].per100 }, 100).id).toBe("piece");
+  }
+  for (const name of ["Йогурт с бананом", "Печенье Топлёное молоко", "Сливочное масло", "Сок яблочный"]) {
+    expect(foodMeasures({ id: "sample", name }).map((measure) => measure.id)).toEqual(["g"]);
+  }
+  expect(defaultMeasure(foods.find((food) => food.id === "milk"), 100).id).toBe("ml");
+  expect(defaultMeasure(foods.find((food) => food.id === "oats"), 100).id).toBe("cup");
 });
 it("combines duplicate requirements and reports the exact missing quantity", () => {
   const pantry = [{ id: "1", foodId: "egg", grams: 100, expiresOn: "" }];

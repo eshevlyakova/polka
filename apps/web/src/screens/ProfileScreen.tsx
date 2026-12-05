@@ -13,11 +13,11 @@ function Badge({ item }: { item: Achievement }) {
       <div className={`achievement-medal medal-${item.id}`} aria-hidden="true">
         <AchievementArt kind={item.id} />
         <span className="medal-spark">✦</span>
-        <span className="medal-status">
-          {item.unlocked ? <Check size={13} /> : <LockKeyhole size={12} />}
-        </span>
       </div>
-      <span className="achievement-status">
+      <span
+        className={`achievement-status ${item.unlocked ? "is-unlocked" : "is-locked"}`}
+      >
+        {item.unlocked ? <Check size={13} /> : <LockKeyhole size={12} />}
         {item.unlocked ? "Получено" : "Впереди"}
       </span>
       <h3>{item.title}</h3>
@@ -45,34 +45,6 @@ export function ProfileScreen({ app }: { app: AppController }) {
         <h1>Мой профиль</h1>
       </header>
       <ProfileDetails app={app} />
-      {!!app.state.recipeFeedback?.length && (
-        <details className="profile-recipe-ratings">
-          <summary>
-            Твои оценки рецептов · {app.state.recipeFeedback.length}
-          </summary>
-          {app.state.recipeFeedback.map((feedback) => (
-            <div className="profile-recipe-rating" key={feedback.recipeId}>
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => app.openRatedRecipe(feedback.recipeId)}
-              >
-                {feedback.name}
-              </button>
-              <span>{feedback.rating === "like" ? "Нравится" : "Не моё"}</span>
-              <button
-                type="button"
-                className="text-button"
-                disabled={app.saving}
-                aria-label={`Убрать оценку: ${feedback.name}`}
-                onClick={() => app.removeRecipeRating(feedback.recipeId)}
-              >
-                Убрать
-              </button>
-            </div>
-          ))}
-        </details>
-      )}
       {app.session?.mode === "account" && (
         <div className="account-identity">
           <span>
